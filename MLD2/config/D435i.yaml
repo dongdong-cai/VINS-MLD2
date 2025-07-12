@@ -1,0 +1,35 @@
+# Ros topic
+image_topic: "/camera/infra1/image_rect_raw"
+# Camera parameters
+camera_type: 'PINHOLE'
+fx: 388.5904541015625
+fy: 388.5904541015625
+cx: 329.3895263671875
+cy: 238.76295471191406
+k1: 0
+k2: 0
+p1: 0
+p2: 0
+
+
+# Feature confidence threshold
+rep_thr : 0.8
+# Maximum number of extracted features and maximum number of feature tracking
+max_keypoints : 300
+max_trackpoints : 150
+# model path
+model_path : './weights/mld2_v1.pt'
+# Enter image scale
+scale : 1
+# Maximum allowable error of LK and NN matching
+max_match_error : 3
+# Whether to display results
+show_img : false
+
+
+# Whether to use adaptive matching fusion
+adaptive_call : false
+# baseline threshold ,alpha
+adp_min_offset : 0.02
+adp_max_frame : 2
+

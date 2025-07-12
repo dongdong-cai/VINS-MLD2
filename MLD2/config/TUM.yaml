@@ -1,0 +1,36 @@
+# Ros topic
+image_topic: "/cam0/image_raw"
+# Camera parameters
+camera_type: 'KANNALA_BRANDT'
+mu: 190.97847715128717
+mv: 190.9733070521226
+u0: 254.93170605935475
+v0: 256.8974428996504
+k2: 0.0034823894022493434
+k3: 0.0007150348452162257
+k4: -0.0020532361418706202
+k5: 0.00020293673591811182
+
+# max_match_error and max_keypoints are two important parameters that affect accuracy
+
+# Feature confidence threshold
+rep_thr : 0.8
+# Maximum number of extracted features and maximum number of feature tracking
+max_keypoints : 500
+max_trackpoints : 150
+# model path
+model_path : './weights/mld2_v1.pt'
+# Enter image scale
+scale : 1
+# Maximum allowable error of LK and NN matching
+max_match_error : 1
+# Whether to display results
+show_img : false
+
+
+# Whether to use adaptive matching fusion
+adaptive_call : false
+# baseline threshold ,alpha
+adp_min_offset : 0.02
+adp_max_frame : 2
+
