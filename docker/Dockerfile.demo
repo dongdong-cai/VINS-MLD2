@@ -1,0 +1,67 @@
+# VINS-MLD2 (IROS 2025): VINS-Mono estimator + MLD2 network feature tracker, ROS 1 Noetic, GPU.
+# (VINS-Mono/docker/Dockerfile is the Dockerfile of the original VINS-Mono; it lacks PyTorch.)
+#
+# Build, from the repository root:
+#   docker build --progress=plain -t osrr/dongdong-cai__vins-mld2:demo -f docker/Dockerfile.demo .
+# Data (6.6 GB, on the host, Python standard library only):
+#   python3 docker/fetch_data.py <data>              # four EuRoC bags
+#   python3 docker/fetch_data.py <data> hpatches     # HPatches sequences
+# Run (NVIDIA GPU, about 2 GB of GPU memory):
+#   mkdir -p <out>
+#   docker run --rm --gpus all --user "$(id -u):$(id -g)" -v <data>:/data:ro -v <out>:/out \
+#     osrr/dongdong-cai__vins-mld2:demo                                  # everything
+#   ... osrr/dongdong-cai__vins-mld2:demo run_demo.sh hpatches           # network only
+#   ... osrr/dongdong-cai__vins-mld2:demo run_demo.sh euroc V1_03_difficult
+#   ... osrr/dongdong-cai__vins-mld2:demo run_demo.sh match              # count of the match check
+# Options (-e NAME=value): RATE (bag playback rate, default 0.5; 1 = real time), RUNS (runs per sequence),
+#   TRACKERS ("mld2 vins"; vins = original VINS-Mono tracker, the baseline),
+#   MATCH_CHECK (corrected = with docker/suggested_fix.patch in a temporary copy; a test of ours),
+#   ADAPTIVE (true = the authors' adaptive matching; their EuRoC file has it off).
+FROM ros:noetic-ros-base-focal
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential curl libceres-dev libeigen3-dev libopencv-dev python3-pip \
+        ros-noetic-cv-bridge ros-noetic-image-transport ros-noetic-message-filters \
+        ros-noetic-tf ros-noetic-visualization-msgs \
+    && rm -rf /var/lib/apt/lists/*
+
+# Python 3.8. numpy < 1.24 because MLD2/utils/tools.py uses np.float.
+RUN pip3 install --no-cache-dir torch==2.0.1+cu118 torchvision==0.15.2+cu118 numpy==1.23.5 \
+        --extra-index-url https://download.pytorch.org/whl/cu118 \
+    && pip3 install --no-cache-dir --no-deps opencv-python==4.9.0.80
+
+# Baseline: the original feature tracker, which this repository replaced by MLD2/.
+ENV WS=/opt/catkin_ws
+RUN set -e; \
+    base=https://raw.githubusercontent.com/HKUST-Aerial-Robotics/VINS-Mono/90dabb5ec79946ae42fd2e1e91d4e69aabe1e25d/feature_tracker; \
+    for f in CMakeLists.txt package.xml cmake/FindEigen.cmake src/feature_tracker.cpp \
+             src/feature_tracker.h src/feature_tracker_node.cpp src/parameters.cpp \
+             src/parameters.h src/tic_toc.h; do \
+        curl -fsSL --retry 5 --create-dirs -o "$WS/src/feature_tracker/$f" "$base/$f"; \
+    done
+
+# ASLFeat's HPatches evaluator (MIT licence), the one named in the readme.
+RUN curl -fsSL --retry 5 --create-dirs -o /opt/aslfeat/evaluator.py \
+    https://raw.githubusercontent.com/lzx551402/ASLFeat/ece7b4ac893ff5e48dec3254e02ca42ede42449d/utils/evaluator.py
+
+COPY MLD2 $WS/src/VINS_MLD2/MLD2
+COPY VINS-Mono $WS/src/VINS_MLD2/VINS-Mono
+
+# The code was written for OpenCV 3.4: Noetic's OpenCV 4.2 keeps the old CV_* names only in
+# the C headers, which are force-included here (the sources are not changed). The authors'
+# CMakeLists set CMAKE_CXX_FLAGS themselves, so the flag has to be added there.
+# /usr/bin first: pip installs CMake 4 (a dependency of torch), which rejects these files.
+RUN printf '#if __has_include(<opencv2/imgproc/types_c.h>)\n#include <opencv2/imgproc/types_c.h>\n#include <opencv2/imgproc/imgproc_c.h>\n#include <opencv2/calib3d/calib3d_c.h>\n#endif\n' \
+        > /opt/opencv3_names.h \
+    && find $WS/src -name CMakeLists.txt -exec sed -i \
+        's|set(CMAKE_CXX_FLAGS "-std=c++1[14]|set(CMAKE_CXX_FLAGS "-std=c++14 -include /opt/opencv3_names.h|' {} + \
+    && . /opt/ros/noetic/setup.sh && cd $WS && PATH=/usr/bin:$PATH catkin_make -j2 \
+    && rm -rf build && ls devel/lib/vins_estimator devel/lib/pose_graph devel/lib/feature_tracker
+
+COPY docker/demo docker/suggested_fix.patch /opt/demo/
+RUN chmod -R a+rX /opt && chmod a+x /opt/demo/*.sh /opt/demo/*.py \
+    && useradd --create-home demo && mkdir -p /data /out && chown demo /out
+ENV PATH=/opt/demo:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER demo
+WORKDIR /opt/demo
+CMD ["run_demo.sh"]
