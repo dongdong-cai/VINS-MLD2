@@ -1,0 +1,30 @@
+--- a/MLD2/visualTracker.py
++++ b/MLD2/visualTracker.py
+@@ -117,5 +117,5 @@
+                 kpt2_lk = p1_LK[i]
+                 kpt2_nn = p1_NN[i]
+-                if abs((kpt2_lk - kpt2_nn).mean()) < self.max_match_error:
++                if abs(kpt2_lk - kpt2_nn).mean() < self.max_match_error:
+                     self.cur_frame_l['PointID'][idx1[i]] = self.pre_frame_l['PointID'][idx2[i]]
+                     LK_NN_match += 1
+@@ -132,5 +132,5 @@
+                     kpt2_lk = p1_LK[i]
+                     kpt2_nn = p1_NN[i]
+-                    if abs((kpt2_lk - kpt2_nn).mean()) < 25:
++                    if abs(kpt2_lk - kpt2_nn).mean() < 25:
+                         self.cur_frame_l['PointID'][idx1[i]] = self.pre_frame_l['PointID'][idx2[i]]
+                         LK_NN_match += 1
+@@ -288,5 +288,5 @@
+                     kpt2_lk = p1_LK[i]
+                     kpt2_nn = p1_NN[i]
+-                    if abs((kpt2_lk - kpt2_nn).mean()) < max_match_error:
++                    if abs(kpt2_lk - kpt2_nn).mean() < max_match_error:
+                         self.cur_frame_l['PointID'][idx1[i]] = self.pre_frame_l['PointID'][idx2[i]]
+                         LK_NN_match += 1
+@@ -305,5 +305,5 @@
+                         kpt2_lk = p1_LK[i]
+                         kpt2_nn = p1_NN[i]
+-                        if abs((kpt2_lk - kpt2_nn).mean()) < 25:
++                        if abs(kpt2_lk - kpt2_nn).mean() < 25:
+                             self.cur_frame_l['PointID'][idx1[i]] = self.pre_frame_l['PointID'][idx2[i]]
+                             LK_NN_match += 1
